@@ -113,7 +113,7 @@ progress{width:80%;accent-color:var(--cob)}
   <div id="picked" class="thumbs"></div>
   <p id="setupErr" class="err" role="alert"></p>
   <label class="check"><input type="checkbox" id="ok"><span>Puedo compartir estas fotos y vídeos, las personas que aparecen están de acuerdo, y no hay contenido íntimo. Acepto que el rival se quede para siempre con los que yo pierda.</span></label>
-  <p style="font-size:15px">A las fotos se les quita la ubicación y los demás datos ocultos. A los vídeos no.</p>
+  <p style="font-size:15px">A las fotos se les quita la ubicación y los demás datos ocultos. A los vídeos no. Máximo 2 GB por archivo; los vídeos grandes tardan más en enviarse.</p>
   <button id="ready">Listo</button>
   <p id="setupMsg" role="status"></p>
   <button class="txt" data-home>Salir</button>
@@ -138,11 +138,11 @@ progress{width:80%;accent-color:var(--cob)}
 <!--PEERJS-->
 <script>
 {
-const $=id=>document.getElementById(id), MAX=15, MB=1048576, CAP=100*MB;
+const $=id=>document.getElementById(id), MAX=15, MB=1048576, CAP=2048*MB;
 const ICON=['<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M11 11l38 38m0-38L11 49" stroke="#1b3fa8" stroke-width="13" stroke-linecap="round"/></svg>','<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="21" fill="none" stroke="#f28a1c" stroke-width="13"/></svg>'];
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const EXT={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm','video/x-matroska':'mkv','video/3gpp':'3gp'};
-let G, draft=[], busy=0, peer=null, conn=null, incoming=null, serial=0, out=[], sent=0, seen=0, pumping=null, token='', room='', dropTimer=0, downloads=null;
+let G, draft=[], busy=0, peer=null, conn=null, incoming=null, serial=0, out=[], sent=0, seen=0, resume=0, pumping=null, token='', room='', dropTimer=0, downloads=null;
 
 // ---------- utilidades ----------
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
@@ -172,16 +172,16 @@ async function save(it,errBox){
       await downloads.save({filename:name,data:it.blob});return;
     }
     const f=new File([it.blob],name,{type:it.blob.type});
-    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
     const a=el('a',{href:it.url,download:name});document.body.append(a);a.click();a.remove();
   }catch(e){if(e.name!=='AbortError')errBox.textContent='No se ha podido guardar. Vuelve a intentarlo.'}
 }
 
 // Reescribir la imagen elimina ubicación y demás metadatos
 async function clean(file){
-  if(file.type.startsWith('video/')){if(file.size>CAP)throw Error('pesa más de 100 MB');return item(new Blob([file],{type:file.type}))}
+  if(file.type.startsWith('video/')){if(file.size>CAP)throw Error('pesa más de 2 GB');return item(new Blob([file],{type:file.type}))}
   if(file.type&&!file.type.startsWith('image/'))throw Error('no es una foto ni un vídeo');
-  if(file.type==='image/gif'){if(file.size>CAP)throw Error('pesa más de 100 MB');return item(new Blob([file],{type:file.type}))}
+  if(file.type==='image/gif'){if(file.size>CAP)throw Error('pesa más de 2 GB');return item(new Blob([file],{type:file.type}))}
   const url=URL.createObjectURL(file),img=new Image();
   try{
     img.src=url;await img.decode();
@@ -265,7 +265,10 @@ function award(w){
   sendFile(it);
   setTimeout(()=>{if(rid===G.rid&&G.online&&!$('game').hidden)dialog(ended?'Has perdido esta':'Te han hundido un barco',`Esta foto o vídeo ahora es de ${G.names[w]}.`,view(it,true),[btn('Cerrar',closeDlg)])},700);
 }
-function startMatch(){G.starter=1;G.over=false;G.mode=G.nextMode;show('game');newRound()}
+let awake=null;
+async function stayAwake(){try{if((!awake||awake.released)&&!document.hidden&&!$('game').hidden)awake=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',stayAwake);
+function startMatch(){G.starter=1;G.over=false;G.mode=G.nextMode;show('game');stayAwake();newRound()}
 function newRound(){
   closeDlg();G.rid=(G.rid||0)+1;G.starter=1-G.starter;G.turn=G.starter;G.playing=true;G.lock=false;G.line=[];G.mine=G.theirs=false;
   $('next').hidden=true;MODES[G.mode].start();draw();
@@ -506,8 +509,7 @@ function wire(c){
   c.on('open',()=>{
     if(!token){c.close();return}
     const old=conn;conn=c;heard=Date.now();c.synced=false;if(old&&old!==c)old.close();
-    if(incoming){incoming.parts=[];incoming.got=incoming.size=0}
-    c.send(JSON.stringify({t:'sync',seen}));
+    c.send(JSON.stringify({t:'sync',seen,got:incoming?.got||0}));
   });
   c.on('data',d=>{if(c===conn)receive(d)});
   c.on('close',()=>{if(c===conn)dropped()});
@@ -548,8 +550,9 @@ async function pump(){
     while(alive()&&sent<out.length){
       const m=out[sent];
       if(m.blob){
-        c.send(JSON.stringify({t:'file',type:m.blob.type,size:m.blob.size}));
-        for(let o=0;o<m.blob.size&&alive();o+=65536){
+        const from=resume<m.blob.size?resume:0;resume=0;
+        c.send(JSON.stringify({t:'file',type:m.blob.type,size:m.blob.size,from}));
+        for(let o=from;o<m.blob.size&&alive();o+=65536){
           const buf=await m.blob.slice(o,o+65536).arrayBuffer();
           while(alive()&&c.dataChannel.bufferedAmount>MB)await new Promise(r=>setTimeout(r,20));
           if(alive())c.send(buf);
@@ -563,8 +566,9 @@ function receive(d){
   heard=Date.now();
   if(typeof d!=='string'){
     if(!incoming?.size)return;
-    const buf=d instanceof ArrayBuffer?d:d.buffer;incoming.parts.push(buf);incoming.got+=buf.byteLength;
-    if($('prog'))$('prog').value=incoming.got/incoming.size;
+    const buf=d instanceof ArrayBuffer?d:d.buffer;incoming.parts.push(buf);incoming.got+=buf.byteLength;incoming.loose=(incoming.loose||0)+buf.byteLength;
+    if(incoming.loose>16*MB){incoming.parts=[new Blob(incoming.parts)];incoming.loose=0}
+    if($('prog')){$('prog').value=incoming.got/incoming.size;if(incoming.size>5*MB)$('dText').textContent=`Recibiendo tu premio: ${incoming.got/MB|0} de ${Math.ceil(incoming.size/MB)} MB. No cierres la página.`}
     if(incoming.got>=incoming.size){
       const it=item(new Blob(incoming.parts,{type:incoming.type}));incoming=null;seen++;G.prizes[G.me].push(it);tell({t:'got'});if(!G.playing)offerNext();draw();reveal(it,G.me);
     }
@@ -573,14 +577,14 @@ function receive(d){
   let m;try{m=JSON.parse(d)}catch{return}
   if(m.t==='ping')return conn.send('{"t":"pong"}');
   if(m.t==='pong')return;
-  if(m.t==='sync'){sent=Math.max(0,Math.min(out.length,m.seen|0));conn.synced=true;clearTimeout(dropTimer);dropTimer=0;netBar(false);if(!$('lobby').hidden)openSetup(G.me);pump();return}
+  if(m.t==='sync'){sent=Math.max(0,Math.min(out.length,m.seen|0));resume=Number.isSafeInteger(m.got)&&m.got>0?m.got:0;conn.synced=true;clearTimeout(dropTimer);dropTimer=0;netBar(false);if(!$('lobby').hidden)openSetup(G.me);pump();return}
   if(m.t==='full')return lost('Esa sala ya está ocupada por otras dos personas.');
   if(m.t!=='file'&&m.t!=='bye')seen++;
   if(m.t==='ready'){const n=m.n|0;if(n<1||n>MAX)return;G.readyPeer={name:String(m.name).slice(0,20),n};if(!G.readyMe&&!$('setup').hidden)$('setupMsg').textContent=`El rival ya está listo y apuesta ${fotos(n)}.`;tryStart()}
   else if(m.t==='move'){if(G.playing&&G.turn!==G.me)play(m.i)}
   else if(m.t==='mode'){if(G.me===1&&Object.hasOwn(MODES,m.m)){G.nextMode=m.m;if(!$('setup').hidden)drawModes()}}
   else if(m.t==='next'){G.theirs=true;if(G.mine)newRound()}
-  else if(m.t==='file'){if(!incoming||incoming.size)return;if(!(m.size>0&&m.size<=CAP)||!/^(image\/(jpeg|png|gif)|video\/[\w.+-]+)$/.test(m.type))return lost('El rival ha enviado un archivo que no es válido.');incoming.size=m.size;incoming.type=m.type}
+  else if(m.t==='file'){if(!incoming)return;if(m.from!==incoming.got||(incoming.size&&incoming.size!==m.size)){if(m.from)return conn.close();incoming.parts=[];incoming.got=0}if(!(m.size>0&&m.size<=CAP)||!/^(image\/(jpeg|png|gif)|video\/[\w.+-]+)$/.test(m.type))return lost('El rival ha enviado un archivo que no es válido.');incoming.size=m.size;incoming.type=m.type}
   else if(m.t==='got')G.sending=false;
   else if(m.t==='bye')lost('El rival ha abandonado la partida.');
   else if(G.playing)MODES[G.mode].msg?.(m);
