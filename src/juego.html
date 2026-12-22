@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tres en raya con fotos</title>
+<meta name="claude:search" content="Juego de tres en raya (tic-tac-toe) para dos personas. Cada una elige de 1 a 15 fotos o vídeos; quien gana una ronda recibe al azar una de las del rival y puede guardarla, hasta que alguien se queda sin ninguna. Tablero de azulejos blancos sobre azul cobalto con fichas azules y naranjas.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--cob:#1b3fa8;--deep:#122c7c;--tile:#fdfbf3;--shade:#d5dcee;--ink:#14204a;--ora:#f28a1c;--sun:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;color:#fff;font:500 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;
+background:var(--cob) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%232a50bd' stroke-width='3'%3E%3Cpath d='M48 6C60 28 68 36 90 48 68 60 60 68 48 90 36 68 28 60 6 48 28 36 36 28 48 6Z'/%3E%3Ccircle cx='48' cy='48' r='11'/%3E%3Cpath d='M0 20A20 20 0 0 0 20 0M76 0a20 20 0 0 0 20 20M0 76a20 20 0 0 1 20 20M96 76a20 20 0 0 0-20 20'/%3E%3C/g%3E%3C/svg%3E")}
+main{max-width:960px;margin:auto;padding:24px 16px 48px}
+[hidden]{display:none!important}
+h1,h2{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,7vw,52px)}h2{font-size:28px}p{margin:0}
+button,.file{font:800 17px/1.2 Nunito,system-ui,sans-serif;min-height:48px;padding:12px 20px;border:0;border-radius:12px;cursor:pointer;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #c99a10;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a10}
+button:disabled{background:#c9cfdf;color:#4c5676;box-shadow:none;cursor:not-allowed;transform:none}
+button.alt{background:#fff;box-shadow:0 4px 0 var(--shade)}
+button.txt{background:none;color:inherit;box-shadow:none;text-decoration:underline;padding:12px 8px}
+:focus-visible{outline:3px solid var(--ora);outline-offset:3px}
+.card{background:var(--tile);color:var(--ink);border-radius:20px;padding:clamp(18px,4vw,30px);display:grid;gap:18px;box-shadow:0 8px 0 var(--deep)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+label{font-weight:700}
+input[type=text]{display:block;width:100%;margin-top:6px;font:700 17px Nunito,system-ui,sans-serif;padding:12px;border:2px solid #8b98c4;border-radius:10px;background:#fff;color:var(--ink)}
+#home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center;min-height:80vh}
+#home>div{display:grid;gap:20px}#home svg{width:100%;height:auto}
+.narrow{max-width:640px;margin:auto}
+#code{font:400 clamp(38px,11vw,60px)/1 "Lilita One",monospace;letter-spacing:.12em;color:var(--cob)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px}
+.thumbs figure{margin:0;position:relative;display:grid;gap:8px;align-content:start}
+.thumbs img,.thumbs video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--shade);display:block}
+.thumbs .x{position:absolute;top:0;right:0;width:44px;min-height:44px;padding:0;box-shadow:none;border-radius:0 10px 0 12px}
+.thumbs .save{padding:8px;font-size:15px;min-height:44px}
+.check{display:flex;gap:12px;align-items:flex-start;font-weight:500}.check input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:var(--cob)}
+.err{color:#b3221b;font-weight:700}.err:empty{display:none}
+#game{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr);grid-template-areas:"s s s" "a b c" "f f f";align-items:center}
+#status{grid-area:s;text-align:center;font-size:clamp(26px,5vw,38px);min-height:1.1em;overflow-wrap:anywhere}
+#board{grid-area:b;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;background:var(--deep);border-radius:18px;width:100%;max-width:min(480px,64vh);margin:auto}
+#board button{aspect-ratio:1;padding:14%;border-radius:8px;background:linear-gradient(145deg,#fff,var(--tile) 45%,#e6eaf4);box-shadow:inset 0 -5px 0 var(--shade),inset 0 0 0 2px #fff;cursor:pointer}
+#board button:disabled{cursor:default}#board .win{background:var(--sun);box-shadow:inset 0 -5px 0 #dca80f}
+#board svg{width:100%;height:100%}
+.pl{background:var(--deep);border-radius:16px;padding:16px;display:grid;gap:8px;justify-items:center;text-align:center;border:4px solid transparent}
+.pl.on{border-color:var(--sun)}.pl:first-of-type{grid-area:a}#p0{grid-area:a}#p1{grid-area:c}
+.pl svg{width:38px;height:38px}.pl b{overflow-wrap:anywhere;line-height:1.2}
+.pl .n{font:400 44px/1 "Lilita One",sans-serif}.pl small{font-size:14px}
+.tok{background:#fff;border-radius:10px;padding:6px;display:grid}
+#foot{grid-area:f;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-height:52px}
+dialog{border:0;border-radius:20px;padding:22px;width:min(520px,calc(100vw - 24px));max-height:94vh;overflow:auto;background:var(--tile);color:var(--ink);box-shadow:0 10px 0 var(--deep)}
+dialog::backdrop{background:#0b1b52d9}dialog[open]{display:grid;gap:16px}
+#media{display:grid;place-items:center;background:var(--shade);border-radius:12px;min-height:200px;overflow:hidden}
+#media img,#media video{max-width:100%;max-height:56vh;display:block}
+#media button{width:100%;height:240px;border-radius:0;box-shadow:none;background:var(--cob);color:#fff;font-size:20px}
+#net{position:fixed;inset:auto 0 16px;margin:auto;width:max-content;max-width:calc(100vw - 24px);border:0;border-radius:12px;padding:12px 18px;background:var(--ora);color:var(--ink);font-weight:800}
+progress{width:80%;accent-color:var(--cob)}
+@media(max-width:640px){#home{grid-template-columns:minmax(0,1fr);gap:20px;min-height:0}#home svg{max-width:290px;margin:auto}
+#game{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"s s" "a c" "b b" "f f";gap:12px}.pl{padding:10px;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;text-align:left;justify-items:start}.pl .tok{grid-row:span 2}.pl .n{font-size:26px}.pl small{font-size:13px}.pl .cnt{display:flex;align-items:baseline;gap:6px}}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+  <svg viewBox="0 0 400 400" role="img" aria-label="Tablero de azulejos con fotos en juego">
+    <rect x="20" y="28" width="360" height="360" rx="26" fill="#0d2263"/><rect x="20" y="18" width="360" height="360" rx="26" fill="#122c7c"/>
+    <g fill="#fdfbf3"><rect x="38" y="36" width="102" height="102" rx="9"/><rect x="149" y="36" width="102" height="102" rx="9"/><rect x="260" y="36" width="102" height="102" rx="9"/><rect x="38" y="147" width="102" height="102" rx="9"/><rect x="149" y="147" width="102" height="102" rx="9"/><rect x="260" y="147" width="102" height="102" rx="9"/><rect x="38" y="258" width="102" height="102" rx="9"/><rect x="149" y="258" width="102" height="102" rx="9"/><rect x="260" y="258" width="102" height="102" rx="9"/></g>
+    <g fill="none" stroke-width="17" stroke-linecap="round"><path stroke="#1b3fa8" d="M64 62l50 50m0-50l-50 50M286 173l50 50m0-50l-50 50M64 284l50 50m0-50l-50 50"/><g stroke="#f28a1c"><circle cx="311" cy="87" r="27"/><circle cx="89" cy="198" r="27"/></g></g>
+    <g transform="rotate(-9 200 200)"><rect x="118" y="112" width="170" height="196" rx="6" fill="#0d2263" opacity=".45"/><rect x="112" y="102" width="170" height="196" rx="6" fill="#fff"/><rect x="124" y="114" width="146" height="138" fill="#8fd0ee"/><circle cx="232" cy="146" r="17" fill="#ffd23f"/><path d="M124 214q34-52 66-18t80-20v76H124z" fill="#2f7fb8"/><path d="M124 236q50-24 84-8t62-6v30H124z" fill="#f3d9a0"/><path d="M168 226l3-52" stroke="#7b4a2a" stroke-width="5"/><path d="M130 182q38-40 82-3z" fill="#e8472f"/><path d="M158 164q12-8 28 3l2 13h-32z" fill="#fff"/></g>
+  </svg>
+  <div>
+    <h1>Tres en raya con fotos</h1>
+    <p>Cada jugador apuesta de 1 a 15 fotos o vídeos. Quien gana la ronda se queda una del rival, elegida al azar. Se acaba cuando alguien se queda sin ninguna.</p>
+    <div class="row"><button id="goOnline" hidden>Jugar a distancia</button><button id="goLocal" class="alt">Jugar en este dispositivo</button></div>
+  </div>
+</section>
+
+<section id="lobby" class="card narrow" hidden>
+  <h2>Jugar a distancia</h2>
+  <div id="lobbyForm" style="display:grid;gap:18px">
+    <button id="create">Crear una sala</button>
+    <label>¿Ya tienes un código?<input type="text" id="codeIn" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Por ejemplo, K7MPQR"></label>
+    <button id="join" class="alt">Entrar en la sala</button>
+  </div>
+  <div id="waiting" hidden style="display:grid;gap:14px"><p>Envía la invitación a la otra persona y vuelve a esta página:</p><div id="code"></div><div class="row"><button id="share" hidden>Enviar invitación</button><button id="copy" class="alt">Copiar enlace</button></div></div>
+  <p id="lobbyMsg" role="status"></p><p id="lobbyErr" class="err" role="alert"></p>
+  <button class="txt" data-home>Volver al inicio</button>
+</section>
+
+<section id="setup" class="card narrow" hidden>
+  <h2 id="setupTitle"></h2>
+  <label>Nombre<input type="text" id="name" maxlength="20" autocomplete="off"></label>
+  <div class="row"><button id="pick" class="alt">Añadir fotos o vídeos</button><input id="files" type="file" accept="image/*,video/*" multiple hidden><b id="count" role="status"></b></div>
+  <div id="picked" class="thumbs"></div>
+  <p id="setupErr" class="err" role="alert"></p>
+  <label class="check"><input type="checkbox" id="ok"><span>Puedo compartir estas fotos y vídeos, las personas que aparecen están de acuerdo, y no hay contenido íntimo. Acepto que el rival se quede para siempre con los que yo pierda.</span></label>
+  <p style="font-size:15px">A las fotos se les quita la ubicación y los demás datos ocultos. A los vídeos no.</p>
+  <button id="ready">Listo</button>
+  <p id="setupMsg" role="status"></p>
+  <button class="txt" data-home>Salir</button>
+</section>
+
+<section id="game" hidden>
+  <h2 id="status" role="status"></h2>
+  <div class="pl" id="p0"></div><div id="board"></div><div class="pl" id="p1"></div>
+  <div id="foot"><button id="next" hidden></button><button id="gallery" class="alt">Ver premios</button><button id="quit" class="txt">Abandonar</button></div>
+</section>
+
+<section id="end" class="card" hidden>
+  <h2 id="endTitle"></h2><p id="endText"></p><div id="won" style="display:grid;gap:20px"></div>
+  <p class="err" id="endErr" role="alert"></p>
+  <div class="row"><button id="again">Otra partida</button><button class="alt" id="endHome">Volver al inicio</button></div>
+</section>
+</main>
+
+<div id="net" popover="manual" role="status">Conexión perdida. Reconectando…</div>
+<dialog id="dlg" aria-labelledby="dTitle"><h2 id="dTitle"></h2><p id="dText"></p><div id="media"></div><p class="err" id="dErr" role="alert"></p><div class="row" id="dBtns"></div></dialog>
+
+<!--PEERJS-->
+<script>
+{
+const $=id=>document.getElementById(id), MAX=15, MB=1048576, CAP=100*MB;
+const ICON=['<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M11 11l38 38m0-38L11 49" stroke="#1b3fa8" stroke-width="13" stroke-linecap="round"/></svg>','<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="21" fill="none" stroke="#f28a1c" stroke-width="13"/></svg>'];
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const EXT={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm','video/x-matroska':'mkv','video/3gpp':'3gp'};
+let G, draft=[], busy=0, peer=null, conn=null, incoming=null, serial=0, out=[], sent=0, seen=0, pumping=null, token='', room='', dropTimer=0, downloads=null;
+
+// ---------- utilidades ----------
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const show=id=>{for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==id;scrollTo(0,0)};
+const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+const fotos=n=>n===1?'1 foto o vídeo':n+' fotos o vídeos';
+const item=blob=>({blob,url:URL.createObjectURL(blob),video:blob.type.startsWith('video/')});
+const view=(it,big)=>it.video?el('video',{src:it.url+(big?'':'#t=0.1'),controls:!!big,playsInline:true,muted:!big,preload:'metadata'}):el('img',{src:it.url,alt:'Foto'});
+const fresh=()=>({online:false,me:0,names:['',''],left:[0,0],pool:[[],[]],prizes:[[],[]],starter:1,playing:false,mine:false,theirs:false,readyMe:false,readyPeer:null,who:0,sending:false});
+
+function dialog(title,text,media,btns,lock){
+  $('dTitle').textContent=title;$('dText').textContent=text||'';$('dErr').textContent='';
+  $('media').hidden=!media;$('media').replaceChildren(...(media?[media]:[]));
+  $('dBtns').replaceChildren(...btns);$('dlg').oncancel=e=>{if(lock)e.preventDefault()};
+  if(!$('dlg').open)$('dlg').showModal();
+}
+const closeDlg=()=>{$('media').replaceChildren();if($('dlg').open)$('dlg').close()};
+const btn=(t,fn,cls='')=>el('button',{textContent:t,onclick:fn,className:cls});
+
+async function save(it,errBox){
+  errBox.textContent='';
+  const name=`premio-${it.n||=++serial}.${EXT[it.blob.type]||(it.video?'mp4':'jpg')}`;
+  try{
+    if(window.claude?.use){
+      downloads=downloads||await window.claude.use('downloads');
+      if(!downloads){errBox.textContent='Aquí no se pueden guardar archivos. Mantén pulsada la foto para guardarla.';return}
+      await downloads.save({filename:name,data:it.blob});return;
+    }
+    const f=new File([it.blob],name,{type:it.blob.type});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}
+    const a=el('a',{href:it.url,download:name});document.body.append(a);a.click();a.remove();
+  }catch(e){if(e.name!=='AbortError')errBox.textContent='No se ha podido guardar. Vuelve a intentarlo.'}
+}
+
+// Reescribir la imagen elimina ubicación y demás metadatos
+async function clean(file){
+  if(file.type.startsWith('video/')){if(file.size>CAP)throw Error('pesa más de 100 MB');return item(new Blob([file],{type:file.type}))}
+  if(file.type&&!file.type.startsWith('image/'))throw Error('no es una foto ni un vídeo');
+  if(file.type==='image/gif'){if(file.size>CAP)throw Error('pesa más de 100 MB');return item(new Blob([file],{type:file.type}))}
+  const url=URL.createObjectURL(file),img=new Image();
+  try{
+    img.src=url;await img.decode();
+    const k=Math.min(1,4096/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(16e6/(img.naturalWidth*img.naturalHeight)));
+    const c=el('canvas',{width:Math.max(1,img.naturalWidth*k|0),height:Math.max(1,img.naturalHeight*k|0)});
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,file.type==='image/png'?'image/png':'image/jpeg',.92));
+    if(!b)throw 0;return item(b);
+  }catch{throw Error('este navegador no puede abrirla')}finally{URL.revokeObjectURL(url)}
+}
+
+// ---------- elegir fotos ----------
+function openSetup(who){
+  G.who=who;draft=[];$('name').value=G.names[who]||'';$('ok').checked=false;$('setupErr').textContent='';$('setupMsg').textContent='';
+  $('setupTitle').textContent=G.online?'Elige lo que apuestas':`Jugador ${who+1}, elige lo que apuestas`;
+  drawDraft();show('setup');
+}
+function drawDraft(){
+  $('count').textContent=busy?'Preparando…':`${draft.length} de ${MAX}`;
+  $('picked').replaceChildren(...draft.map((it,i)=>{
+    const x=btn('×',()=>{URL.revokeObjectURL(it.url);draft.splice(i,1);drawDraft()},'x');x.ariaLabel='Quitar';x.hidden=G.readyMe;
+    return el('figure',{},view(it),x)}));
+  $('pick').disabled=G.readyMe||busy||draft.length>=MAX;$('name').disabled=$('ok').disabled=G.readyMe;
+  $('ready').disabled=G.readyMe||busy||!draft.length||!$('ok').checked;
+}
+$('pick').onclick=()=>$('files').click();
+$('ok').onchange=drawDraft;
+$('files').onchange=async e=>{
+  const list=[...e.target.files],bad=[],g=G,who=G.who;e.target.value='';if(!list.length)return;
+  busy=1;drawDraft();
+  for(const f of list){
+    if(draft.length>=MAX){bad.push(`Solo caben ${MAX}; el resto no se ha añadido.`);break}
+    try{const it=await clean(f);if(g!==G||who!==G.who)break;draft.push(it)}catch(er){bad.push(`${f.name}: ${er.message}.`)}
+  }
+  busy=0;$('setupErr').textContent=bad.join(' ');drawDraft();
+};
+$('ready').onclick=()=>{
+  const w=G.who;G.names[w]=$('name').value.trim()||`Jugador ${w+1}`;G.pool[w]=draft;G.left[w]=draft.length;
+  if(!G.online){draft=[];return w===0?openSetup(1):startMatch()}
+  G.readyMe=true;tell({t:'ready',name:G.names[w],n:G.left[w]});
+  $('setupMsg').textContent='Esperando a que el rival elija…';drawDraft();tryStart();
+};
+function tryStart(){
+  if(!G.readyMe||!G.readyPeer)return;
+  const o=1-G.me;G.names[o]=G.readyPeer.name;G.left[o]=G.readyPeer.n;G.readyMe=false;G.readyPeer=null;startMatch();
+}
+
+// ---------- partida ----------
+function startMatch(){G.starter=1;G.over=false;show('game');newRound()}
+function newRound(){
+  closeDlg();G.starter=1-G.starter;G.turn=G.starter;G.board=Array(9).fill(null);G.line=[];G.playing=true;G.mine=G.theirs=false;
+  $('next').hidden=true;draw();
+}
+function draw(){
+  $('board').replaceChildren(...G.board.map((v,i)=>{
+    const b=btn('',()=>{if(!G.online||G.turn===G.me){if(play(i)&&G.online)tell({t:'move',i})}});
+    b.ariaLabel=`Casilla ${i+1}, ${v===null?'vacía':v?'O':'X'}`;if(v!==null)b.innerHTML=ICON[v];
+    b.disabled=!G.playing||v!==null||(G.online&&G.turn!==G.me);if(G.line.includes(i))b.className='win';return b}));
+  for(const p of[0,1]){
+    const tok=el('span',{className:'tok',innerHTML:ICON[p]});
+    $('p'+p).replaceChildren(tok,el('b',{textContent:G.names[p]+(G.online&&p===G.me?' (tú)':'')}),el('span',{className:'cnt'},el('span',{className:'n',textContent:G.left[p]}),' ',el('small',{textContent:'en juego'})));
+    $('p'+p).classList.toggle('on',G.playing&&G.turn===p);
+  }
+  if(G.playing)$('status').textContent=G.online?(G.turn===G.me?'Te toca':`Le toca a ${G.names[G.turn]}`):`Le toca a ${G.names[G.turn]}`;
+  $('gallery').hidden=!(G.online?G.prizes[G.me].length:G.prizes[0].length+G.prizes[1].length);
+}
+function play(i){
+  if(!G.playing||!(i in G.board)||G.board[i]!==null)return false;
+  const p=G.turn;G.board[i]=p;G.line=LINES.filter(l=>l.every(c=>G.board[c]===p)).flat();
+  if(G.line.length){G.playing=false;win(p)}
+  else if(!G.board.includes(null)){G.playing=false;$('status').textContent='Empate: nadie pierde nada';offerNext()}
+  else G.turn=1-p;
+  draw();return true;
+}
+function win(w){
+  const l=1-w;G.left[l]--;G.over=G.left[l]===0;G.winner=w;
+  $('status').textContent=G.online?(w===G.me?'¡Has ganado la ronda!':`${G.names[w]} gana la ronda`):`¡${G.names[w]} gana la ronda!`;
+  if(!G.online){const it=G.pool[l].splice(rnd(G.pool[l].length),1)[0];G.prizes[w].push(it);offerNext();setTimeout(()=>reveal(it,w),700);return}
+  if(l===G.me){
+    const it=G.pool[l].splice(rnd(G.pool[l].length),1)[0];offerNext();sendFile(it);
+    setTimeout(()=>{if(!G.playing&&G.online&&!$('game').hidden)dialog('Has perdido esta',`Ahora es de ${G.names[w]}.`,view(it,true),[btn('Cerrar',closeDlg)])},700);
+  }else{incoming={parts:[],got:0,size:0};dialog('¡Has ganado la ronda!','Recibiendo tu premio…',el('progress',{id:'prog'}),[],true)}
+}
+function reveal(it,w){
+  if($('game').hidden)return;
+  const cover=btn('Descubrir premio',()=>{
+    $('media').replaceChildren(view(it,true));$('dBtns').replaceChildren(btn('Guardar',()=>save(it,$('dErr'))),btn('Cerrar',closeDlg,'alt'))});
+  dialog(G.online?'Tu premio':`Premio para ${G.names[w]}`,G.online?`Era de ${G.names[1-w]}.`:'Que coja el dispositivo quien ha ganado.',cover,[btn('Verlo luego',closeDlg,'txt')]);
+}
+function offerNext(){const b=$('next');b.hidden=false;b.disabled=false;b.textContent=G.over?'Ver resultado':'Siguiente ronda'}
+$('next').onclick=()=>{
+  if(G.over)return finish();
+  if(!G.online)return newRound();
+  G.mine=true;tell({t:'next'});$('next').disabled=true;$('next').textContent='Esperando al rival…';if(G.theirs)newRound();
+};
+function prizeList(errBox){
+  return (G.online?[G.me]:[0,1]).filter(p=>G.prizes[p].length).map(p=>el('div',{style:'display:grid;gap:10px'},
+    el('b',{textContent:G.online?'Tus premios':`Premios de ${G.names[p]}`}),
+    el('div',{className:'thumbs'},...G.prizes[p].map(it=>el('figure',{},view(it),btn('Guardar',()=>save(it,errBox),'save'))))));
+}
+$('gallery').onclick=()=>dialog('Premios ganados','',el('div',{style:'display:grid;gap:18px;width:100%;padding:14px'},...prizeList($('dErr'))),[btn('Cerrar',closeDlg)]);
+function finish(why){
+  closeDlg();G.playing=false;
+  $('endTitle').textContent=why?'Partida terminada':G.online&&G.winner===G.me?'¡Has ganado la partida!':`¡${G.names[G.winner]} gana la partida!`;
+  $('endText').textContent=(why||`${G.names[1-G.winner]} se ha quedado sin nada que apostar.`)+(G.prizes.flat().length?' Guarda los premios antes de salir: al cerrar la página se borran.':'');
+  $('endErr').textContent='';$('won').replaceChildren(...prizeList($('endErr')));$('again').hidden=G.online&&!conn?.open;show('end');
+}
+$('again').onclick=()=>openSetup(G.online?G.me:0);
+$('quit').onclick=()=>dialog('¿Abandonar la partida?','No pierdes nada más. Los premios ya ganados se conservan.',null,[btn('Abandonar',()=>{hangUp();finish('La partida se ha dejado a medias.')}),btn('Seguir jugando',closeDlg,'alt')]);
+function home(){hangUp();closeDlg();G=fresh();draft=[];show('home')}
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=home);
+$('endHome').onclick=()=>G.prizes.flat().length||G.sending?dialog('¿Volver al inicio?',G.sending?'Aún se está enviando el premio al rival.':'Los premios que no hayas guardado se borrarán.',null,[btn('Volver al inicio',home),btn('Quedarme aquí',closeDlg,'alt')]):home();
+addEventListener('beforeunload',e=>{if(G.prizes.flat().length||G.sending)e.preventDefault()});
+
+// ---------- conexión directa (WebRTC) ----------
+const PRE='tresenraya-fotos-', GIVEUP=window.GIVEUP_MS||120000;
+// Cada envío queda en `out`; al reconectar, cada lado dice cuántos ha recibido y se reanuda desde ahí.
+const tell=o=>{out.push(o);pump()};
+function netBar(on){const n=$('net');if(on!==n.matches(':popover-open'))on?n.showPopover():n.hidePopover()}
+function hangUp(){
+  const c=conn,p=peer;conn=peer=null;incoming=null;out=[];sent=seen=0;token='';clearTimeout(dropTimer);dropTimer=0;netBar(false);
+  if(c?.open)try{c.send('{"t":"bye"}')}catch{}
+  setTimeout(()=>{c?.close();p?.destroy()},300);
+}
+function lobby(){
+  G=fresh();G.online=true;$('lobbyForm').hidden=false;$('waiting').hidden=true;$('lobbyForm').style.display='grid';$('waiting').style.display='grid';$('lobbyMsg').textContent=$('lobbyErr').textContent='';show('lobby');
+}
+function lobbyFail(t){hangUp();lobby();$('lobbyErr').textContent=t}
+function newPeer(id){
+  const p=peer=new Peer(id,window.PEER_OPTS||{});
+  // Quien crea la sala debe seguir localizable durante toda la partida
+  p.on('disconnected',()=>setTimeout(()=>rejoinBroker(p),1500));
+  p.on('error',e=>{
+    if(p!==peer||conn?.open||dropTimer||token&&G.me===0)return;
+    if(e.type==='unavailable-id')return $('create').onclick();
+    if(e.type==='network'&&p.id&&!$('waiting').hidden)return;
+    lobbyFail(e.type==='peer-unavailable'?'No hay ninguna sala con ese código. Comprueba que la otra persona sigue con la página abierta.':'No se ha podido conectar. Revisa tu conexión a internet y vuelve a intentarlo.')});
+  return p;
+}
+function rejoinBroker(p){if(p===peer&&G.me===0&&!document.hidden&&p.disconnected&&!p.destroyed)p.reconnect()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&peer)rejoinBroker(peer)});
+$('create').onclick=()=>{
+  const abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789',code=Array.from({length:6},()=>abc[rnd(abc.length)]).join('');
+  $('lobbyErr').textContent='';$('lobbyMsg').textContent='Creando la sala…';$('lobbyForm').hidden=true;G.me=0;
+  const p=newPeer(PRE+code);
+  p.on('open',()=>{if(p!==peer||conn)return;$('code').textContent=code;$('waiting').hidden=false;$('lobbyMsg').textContent='Esperando a la otra persona…'});
+  p.on('connection',c=>{
+    const t=String(c.metadata?.token||'');
+    // Solo entra la primera persona; después, únicamente ella puede volver
+    if(p!==peer||!t||(token&&t!==token)){c.on('open',()=>{c.send('{"t":"full"}');setTimeout(()=>c.close(),500)});return}
+    token=t;wire(c)});
+};
+const invite=()=>/^http/.test(location.protocol)?location.href.split('#')[0]+'#'+$('code').textContent:$('code').textContent;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite());$('copy').textContent='Copiado'}catch{$('copy').textContent='Copia el código a mano'}setTimeout(()=>$('copy').textContent='Copiar enlace',2500)};
+$('share').hidden=!navigator.share;
+$('share').onclick=()=>navigator.share({title:'Tres en raya con fotos',text:'¿Jugamos? Código de la sala: '+$('code').textContent,...(/^http/.test(location.protocol)?{url:invite()}:{})}).catch(()=>{});
+$('join').onclick=()=>{
+  const code=$('codeIn').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code)){$('lobbyErr').textContent='El código tiene 6 letras o números.';return}
+  $('lobbyErr').textContent='';$('lobbyMsg').textContent='Conectando…';$('lobbyForm').hidden=true;G.me=1;
+  room=code;token=Array.from({length:4},()=>rnd(2**32).toString(36)).join('');
+  const p=newPeer();p.on('open',()=>{if(p===peer&&!conn)dial(p)});
+  setTimeout(()=>{if(p===peer&&!conn?.open&&!$('lobby').hidden)lobbyFail('No se ha podido conectar con la otra persona. Probad a cambiar de red: de datos móviles a wifi, o al revés.')},25000);
+};
+const dial=p=>wire(p.connect(PRE+room,{reliable:true,serialization:'raw',metadata:{token}}));
+function wire(c){
+  c.on('open',()=>{
+    if(!token){c.close();return}
+    const old=conn;conn=c;heard=Date.now();c.synced=false;if(old&&old!==c)old.close();
+    if(incoming){incoming.parts=[];incoming.got=incoming.size=0}
+    c.send(JSON.stringify({t:'sync',seen}));
+  });
+  c.on('data',d=>{if(c===conn)receive(d)});
+  c.on('close',()=>{if(c===conn)dropped()});
+  c.on('error',()=>{});
+}
+// Un móvil sin cobertura no avisa: si no contesta en 15 s, se da la conexión por caída
+let heard=0,tick=Date.now();
+setInterval(()=>{
+  const now=Date.now();if(now-tick>8000)heard=now;tick=now;
+  if(!conn?.open)return;
+  if(now-heard>15000)return conn.close();
+  conn.send('{"t":"ping"}');
+},4000);
+function dropped(){
+  conn=null;
+  if(!$('lobby').hidden)return lobbyFail('No se ha podido completar la conexión. Vuelve a intentarlo.');
+  if(dropTimer)return;
+  if(!$('end').hidden&&!G.sending)return lost('Se ha cortado la conexión con el rival.');
+  netBar(true);dropTimer=setTimeout(()=>lost('Se ha cortado la conexión con el rival y no ha vuelto.'),GIVEUP);
+  if(G.me===1)redial();else rejoinBroker(peer);
+}
+function redial(){
+  if(!dropTimer)return;
+  peer?.destroy();const p=newPeer();p.on('open',()=>{if(p===peer&&dropTimer)dial(p)});
+  setTimeout(()=>{if(p===peer&&dropTimer)redial()},8000);
+}
+function lost(t){
+  hangUp();G.sending=false;
+  if($('lobby').hidden===false)return lobbyFail(t);
+  if(!$('end').hidden){$('again').hidden=true;$('endErr').textContent=t;return}
+  finish(t);
+}
+function sendFile(it){G.sending=true;tell(it)}
+async function pump(){
+  const c=conn;if(!c?.synced||pumping===c)return;pumping=c;
+  const alive=()=>c===conn&&c.open;
+  try{
+    while(alive()&&sent<out.length){
+      const m=out[sent];
+      if(m.blob){
+        c.send(JSON.stringify({t:'file',type:m.blob.type,size:m.blob.size}));
+        for(let o=0;o<m.blob.size&&alive();o+=65536){
+          const buf=await m.blob.slice(o,o+65536).arrayBuffer();
+          while(alive()&&c.dataChannel.bufferedAmount>MB)await new Promise(r=>setTimeout(r,20));
+          if(alive())c.send(buf);
+        }
+      }else c.send(JSON.stringify(m));
+      if(alive())sent++;
+    }
+  }catch{if(alive())c.close()}finally{if(pumping===c)pumping=null}
+}
+function receive(d){
+  heard=Date.now();
+  if(typeof d!=='string'){
+    if(!incoming?.size)return;
+    const buf=d instanceof ArrayBuffer?d:d.buffer;incoming.parts.push(buf);incoming.got+=buf.byteLength;
+    if($('prog'))$('prog').value=incoming.got/incoming.size;
+    if(incoming.got>=incoming.size){
+      const it=item(new Blob(incoming.parts,{type:incoming.type}));incoming=null;seen++;G.prizes[G.me].push(it);tell({t:'got'});offerNext();draw();reveal(it,G.me);
+    }
+    return;
+  }
+  let m;try{m=JSON.parse(d)}catch{return}
+  if(m.t==='ping')return conn.send('{"t":"pong"}');
+  if(m.t==='pong')return;
+  if(m.t==='sync'){sent=Math.max(0,Math.min(out.length,m.seen|0));conn.synced=true;clearTimeout(dropTimer);dropTimer=0;netBar(false);if(!$('lobby').hidden)openSetup(G.me);pump();return}
+  if(m.t==='full')return lost('Esa sala ya está ocupada por otras dos personas.');
+  if(m.t!=='file'&&m.t!=='bye')seen++;
+  if(m.t==='ready'){const n=m.n|0;if(n<1||n>MAX)return;G.readyPeer={name:String(m.name).slice(0,20),n};if(!G.readyMe&&!$('setup').hidden)$('setupMsg').textContent=`El rival ya está listo y apuesta ${fotos(n)}.`;tryStart()}
+  else if(m.t==='move'){if(G.playing&&G.turn!==G.me)play(m.i)}
+  else if(m.t==='next'){G.theirs=true;if(G.mine)newRound()}
+  else if(m.t==='file'){if(!incoming||incoming.size)return;if(!(m.size>0&&m.size<=CAP)||!/^(image\/(jpeg|png|gif)|video\/[\w.+-]+)$/.test(m.type))return lost('El rival ha enviado un archivo que no es válido.');incoming.size=m.size;incoming.type=m.type}
+  else if(m.t==='got')G.sending=false;
+  else if(m.t==='bye')lost('El rival ha abandonado la partida.');
+}
+
+// ---------- inicio ----------
+G=fresh();
+$('goLocal').onclick=()=>{G=fresh();openSetup(0)};
+$('goOnline').onclick=lobby;
+if(window.Peer){$('goOnline').hidden=false;const h=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{6}$/.test(h)){lobby();$('codeIn').value=h;$('join').onclick()}}
+window.claude?.use?.('downloads').then(d=>downloads=d,()=>{});
+}
+</script>
+</body>
+</html>
