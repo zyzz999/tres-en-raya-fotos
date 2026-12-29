@@ -114,6 +114,7 @@ progress{width:80%;accent-color:var(--cob)}
   <p id="setupErr" class="err" role="alert"></p>
   <label class="check"><input type="checkbox" id="ok"><span>Puedo compartir estas fotos y vídeos, las personas que aparecen están de acuerdo, y no hay contenido íntimo. Acepto que el rival se quede para siempre con los que yo pierda.</span></label>
   <p style="font-size:15px">A las fotos se les quita la ubicación y los demás datos ocultos. A los vídeos no. Máximo 2 GB por archivo; los vídeos grandes tardan más en enviarse.</p>
+  <label class="check" id="autoBox" hidden><input type="checkbox" id="auto"><span><b>Guardar mis premios automáticamente.</b> Se descargan en este móvil en cuanto los ganes. Si Chrome pide permiso para descargar varios archivos, acéptalo.</span></label>
   <button id="ready">Listo</button>
   <p id="setupMsg" role="status"></p>
   <button class="txt" data-home>Salir</button>
@@ -168,9 +169,15 @@ function dialog(title,text,media,btns,lock){
 const closeDlg=()=>{$('media').replaceChildren();if($('dlg').open)$('dlg').close()};
 const btn=(t,fn,cls='')=>el('button',{textContent:t,onclick:fn,className:cls});
 
+// Solo Android permite descargar sin que la persona pulse nada
+const ANDROID=/Android/i.test(navigator.userAgent)&&!window.claude?.use;
+const fileName=it=>`premio-${it.n||=++serial}.${EXT[it.blob.type]||(it.video?'mp4':'jpg')}`;
+const download=it=>{const a=el('a',{href:it.url,download:fileName(it)});document.body.append(a);a.click();a.remove()};
+try{$('auto').checked=ANDROID&&localStorage.getItem('guardar-auto')==='1'}catch{}
+$('auto').onchange=()=>{try{localStorage.setItem('guardar-auto',$('auto').checked?'1':'0')}catch{}};
 async function save(it,errBox){
   errBox.textContent='';
-  const name=`premio-${it.n||=++serial}.${EXT[it.blob.type]||(it.video?'mp4':'jpg')}`;
+  const name=fileName(it);
   try{
     if(window.claude?.use){
       downloads=downloads||await window.claude.use('downloads');
@@ -178,8 +185,8 @@ async function save(it,errBox){
       await downloads.save({filename:name,data:it.blob});return;
     }
     const f=new File([it.blob],name,{type:it.blob.type});
-    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
-    const a=el('a',{href:it.url,download:name});document.body.append(a);a.click();a.remove();
+    if(!ANDROID&&matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+    download(it);
   }catch(e){if(e.name!=='AbortError')errBox.textContent='No se ha podido guardar. Vuelve a intentarlo.'}
 }
 
@@ -203,6 +210,7 @@ async function clean(file){
 function openSetup(who){
   G.who=who;draft=[];$('name').value=G.names[who]||'';$('ok').checked=false;$('setupErr').textContent='';$('setupMsg').textContent='';
   $('setupTitle').textContent=G.online?'Elige lo que apuestas':`Jugador ${who+1}, elige lo que apuestas`;
+  $('autoBox').hidden=!(ANDROID&&G.online);
   if(G.who===0)setMode(G.nextMode);drawModes();drawDraft();show('setup');
 }
 function setMode(m){
@@ -433,8 +441,8 @@ flota:{name:'Hundir la flota',desc:'Una foto por cada barco hundido. Solo a dist
 function reveal(it,w){
   if($('game').hidden)return;
   const cover=btn('Descubrir premio',()=>{
-    $('media').replaceChildren(view(it,true));$('dBtns').replaceChildren(btn('Guardar',()=>save(it,$('dErr'))),btn('Cerrar',closeDlg,'alt'))});
-  dialog(G.online?'Tu premio':`Premio para ${G.names[w]}`,G.online?`Era de ${G.names[1-w]}.`:'Que coja el dispositivo quien ha ganado.',cover,[btn('Verlo luego',closeDlg,'txt')]);
+    $('media').replaceChildren(view(it,true));$('dBtns').replaceChildren(btn(it.auto?'Guardar otra vez':'Guardar',()=>save(it,$('dErr'))),btn('Cerrar',closeDlg,'alt'))});
+  dialog(G.online?'Tu premio':`Premio para ${G.names[w]}`,G.online?`Era de ${G.names[1-w]}.`+(it.auto?' Se está descargando en tu móvil.':''):'Que coja el dispositivo quien ha ganado.',cover,[btn('Verlo luego',closeDlg,'txt')]);
 }
 function offerNext(){const b=$('next');b.hidden=false;b.disabled=false;b.textContent=G.over?'Ver resultado':'Siguiente ronda'}
 $('next').onclick=()=>{
@@ -576,7 +584,7 @@ function receive(d){
     if(incoming.loose>16*MB){incoming.parts=[new Blob(incoming.parts)];incoming.loose=0}
     if($('prog')){$('prog').value=incoming.got/incoming.size;if(incoming.size>5*MB)$('dText').textContent=`Recibiendo tu premio: ${incoming.got/MB|0} de ${Math.ceil(incoming.size/MB)} MB. No cierres la página.`}
     if(incoming.got>=incoming.size){
-      const it=item(new Blob(incoming.parts,{type:incoming.type}));incoming=null;seen++;G.prizes[G.me].push(it);tell({t:'got'});if(!G.playing)offerNext();draw();reveal(it,G.me);
+      const it=item(new Blob(incoming.parts,{type:incoming.type}));incoming=null;seen++;G.prizes[G.me].push(it);tell({t:'got'});if(ANDROID&&$('auto').checked){it.auto=true;download(it)}if(!G.playing)offerNext();draw();reveal(it,G.me);
     }
     return;
   }
